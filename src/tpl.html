@@ -94,8 +94,8 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:14px;border-top:1px solid 
 <p class="lead" data-t="enP"></p><div class="bento" id="b-en"></div></section>
 </main>
 <footer><div class="wrap"><span data-t="foot"></span></div></footer>
-<script type="module">
-const D=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("__DATA__"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("gzip"))).text());const V=__VIDS__;const UPD="__UPD__";
+<script>const V=__VIDS__;let D=[],UPD="";
+function start(){
 const T={ar:{brand:"مباريات المغرب",n1:"المباريات",n2:"التنبيهات",n3:"دورات مجانية",n4:"تمارين وحلول",n5:"تعليم برو",n6:"تعلّم الإنجليزية",
 live:"محدّث من البوابة الرسمية",h1:"مباريات التوظيف بالمغرب <em>في مكان واحد</em>",lead:"كل ما نشرته البوابة الرسمية emploi-public.ma: إعلانات المباريات، آخر الآجال، والنتائج. التنبيهات بالبريد غير مفعلة بعد.",
 cta1:"شاهد المباريات",cta2:"التنبيهات بالبريد: قريبا",st1:"مباراة مفتوحة الآن",st2:"إعلان وقرار مسجل",st3:"إدارة ومؤسسة",
@@ -145,4 +145,7 @@ $("#s1").textContent=D.filter(x=>x.k==="n"&&x.dl>=today).length;$("#s2").textCon
 $("#lang").onclick=()=>{L=L==="ar"?"fr":"ar";setL()};$("#q").oninput=()=>{shown=18;render()};$("#org").onchange=()=>{shown=18;render()};$("#more").onclick=()=>{shown+=18;render()};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=18;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("on",x===b));render()});
 setL();
+}
+function fail(){const e=document.getElementById("list");if(e)e.innerHTML='<p style="padding:16px;line-height:1.8">تعذر تحميل لائحة المباريات. اطلع عليها مباشرة في البوابة الرسمية: <a href="https://www.emploi-public.ma/fr/concours-liste" target="_blank" rel="noopener">emploi-public.ma</a><br>Impossible de charger la liste. Consultez le portail officiel : <a href="https://www.emploi-public.ma/fr/concours-liste" target="_blank" rel="noopener">emploi-public.ma</a></p>'}
+fetch("d.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{D=j.d.map(a=>({id:a[0],t:a[1],o:j.o[a[2]],n:a[3],dl:a[4],ex:a[5],k:a[6]}));UPD=j.asof;if(!D.length)throw 0;start()}).catch(()=>{D=[];UPD="";try{start()}catch(e){}fail()});
 </script></body></html>
