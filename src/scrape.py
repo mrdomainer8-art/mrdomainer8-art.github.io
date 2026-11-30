@@ -32,4 +32,5 @@ bad=[p+1 for p,n in enumerate(per) if n==0]
 ok=sum(1 for x in v if x['t'] and x['o'])
 print('pages',len(per),'empty pages',bad,'items',len(v),'with title+org',ok,'results',sum(x['k']=='results' for x in v),'no deadline',sum(1 for x in v if not x['dl']))
 if bad or len(per)!=last or len(v)<0.9*sum(per) or ok<0.95*len(v): raise SystemExit('VALIDATION FAILED: keeping previous data')
-json.dump(v,open('data.json','w'),ensure_ascii=False)
+import datetime
+json.dump({'asof':datetime.date.today().isoformat(),'items':v},open('data.json','w'),ensure_ascii=False)
