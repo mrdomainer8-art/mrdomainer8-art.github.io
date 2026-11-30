@@ -1,0 +1,73 @@
+name: refresh
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh data and rebuild
+        run: |
+          for f in [0-9]*-*; do [ -f "$f" ] && git mv -f "$f" "${f#*-}"; done || true
+          cat > scrape.py <<'PYEOF'
+          import re,json,html,urllib.request,time
+          from concurrent.futures import ThreadPoolExecutor
+          B='https://www.emploi-public.ma'
+          M={'Janvier':1,'Février':2,'Mars':3,'Avril':4,'Mai':5,'Juin':6,'Juillet':7,'Août':8,'Septembre':9,'Octobre':10,'Novembre':11,'Décembre':12}
+          def get(u):
+              for _ in range(3):
+                  try: return urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 (concours-index bot)'}),timeout=30).read().decode('utf8','ignore')
+                  except Exception: time.sleep(2)
+              return ''
+          def dt(s):
+              m=re.search(r'(\d+) (\w+) (\d{4})',s)
+              return f"{m.group(3)}-{M[m.group(2)]:02d}-{int(m.group(1)):02d}" if m and m.group(2) in M else None
+          cl=lambda s: re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',s))).strip()
+          first=get(B+'/fr/concours-liste')
+          last=max(int(x) for x in re.findall(r'concours-liste\?page=(\d+)',first))
+          pages=list(range(1,last+1))
+          with ThreadPoolExecutor(8) as ex: res=list(ex.map(lambda p: first if p==1 else get(B+f'/fr/concours-liste?page={p}'),pages))
+          items={}
+          for h in res:
+              for b in h.split('<a href="/fr/concours/details/')[1:]:
+                  i=b[:36]; b=b[36:].split('</a>')[0]
+                  t=re.search(r'card-title">(.*?)</h[23]>',b,re.S); o=re.search(r'card-text">(.*?)</div>',b,re.S)
+                  f=cl(b.split('card-footer')[-1]) if 'card-footer' in b else ''
+                  p=re.search(r'(\d+) postes?',f); dl=re.search(r'Limite de dépôt : (\d+ \w+ \d{4})',f); e=re.search(r'Date du concours : (\d+ \w+ \d{4})',f)
+                  title=cl(t.group(1)) if t else ''
+                  items[i]=dict(id=i,t=title,o=cl(o.group(1)) if o else '',n=int(p.group(1)) if p else None,dl=dt(dl.group(1)) if dl else None,ex=dt(e.group(1)) if e else None,k='results' if re.search('résultat',title,re.I) else 'notice')
+          v=list(items.values()); print(len(v))
+          if len(v)<800: raise SystemExit('too few items, keeping old data')
+          json.dump(v,open('data.json','w'),ensure_ascii=False)
+          PYEOF
+          cat > build.py <<'PYEOF'
+          import json,datetime,os
+          s=open('tpl.html',encoding='utf-8').read()
+          D=json.load(open('data.json',encoding='utf-8'))
+          for x in D: x['k']='n' if x['k']=='notice' else 'r'
+          import urllib.request
+          try:
+              xml=urllib.request.urlopen('https://www.youtube.com/feeds/videos.xml?channel_id=UCE99mRFbrMZX2rrVfFr4ZbA',timeout=30).read().decode('utf-8')
+              import xml.etree.ElementTree as ET
+              ns={'a':'http://www.w3.org/2005/Atom','y':'http://www.youtube.com/xml/schemas/2015'}
+              V=[{'id':e.find('y:videoId',ns).text,'t':e.find('a:title',ns).text,'d':e.find('a:published',ns).text[:10]} for e in ET.fromstring(xml).findall('a:entry',ns)][:6]
+              json.dump(V,open('yt.json','w',encoding='utf-8'),ensure_ascii=False)
+          except Exception as ex:
+              print('yt fetch failed',ex); V=json.load(open('yt.json',encoding='utf-8'))
+          upd=datetime.date.today().strftime('%d/%m/%Y')
+          j=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
+          s=s.replace('__DATA__',j(D)).replace('__VIDS__',j(V)).replace('__UPD__',upd)
+          open('index.html','w',encoding='utf-8').write(s)
+          PYEOF
+          python3 scrape.py
+          python3 build.py
+          rm -f scrape.py build.py
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Daily refresh" || exit 0
+          git push
