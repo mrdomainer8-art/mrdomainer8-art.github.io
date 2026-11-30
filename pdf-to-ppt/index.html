@@ -1,0 +1,86 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF إلى PowerPoint | PDF vers PowerPoint</title>
+<meta name="description" content="حوّل ملف PDF إلى عرض PowerPoint داخل متصفحك. الملف لا يُرفع إلى أي خادم.">
+<style>
+:root{--ink:#14201c;--mut:#5b6b65;--bg:#f6f4ee;--g:#0f7a5c;--line:#e6e2d6}
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7}
+.wrap{max-width:720px;margin:0 auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+a.back{color:var(--g);font-weight:700;text-decoration:none}
+button,.btn{font:inherit;font-weight:700;border-radius:14px;border:1px solid var(--line);background:#fff;padding:10px 18px;cursor:pointer}
+.btn.p{background:var(--g);color:#fff;border:0}.btn[disabled]{opacity:.5;cursor:not-allowed}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.25;margin:10px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0}
+.warn{background:#fbf1d9;border-color:#e9b44c}
+ul{margin:6px 0;padding-inline-start:22px}
+.drop{border:2px dashed #b9c9c1;border-radius:18px;padding:26px;text-align:center}
+#msg{min-height:1.5em;font-weight:600}
+progress{width:100%;height:14px}
+.err{color:#c8372d}
+</style></head><body><div class="wrap">
+<header><a class="back" href="/" data-t="back"></a><button id="lang" aria-label="language">FR</button></header>
+<h1 data-t="h1"></h1>
+<div class="card warn"><b data-t="wh"></b><ul><li data-t="w1"></li><li data-t="w2"></li><li data-t="w3"></li></ul></div>
+<div class="card">
+<div class="drop"><p data-t="pick"></p><input type="file" id="f" accept="application/pdf,.pdf"></div>
+<p><label><input type="checkbox" id="ok"> <span data-t="ack"></span></label></p>
+<p><button class="btn p" id="go" disabled data-t="go"></button></p>
+<progress id="pg" value="0" max="1" hidden></progress>
+<p id="msg" role="status"></p>
+<p><a id="dl" class="btn" hidden data-t="dl"></a></p>
+</div>
+<p style="color:var(--mut);font-size:14px" data-t="foot"></p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+var MAXMB=20,MAXP=30,SCALE=1.6;
+var T={ar:{back:"← مباريات المغرب",h1:"تحويل PDF إلى PowerPoint",wh:"قبل التحويل، اقرأ هذا:",
+w1:"كل صفحة من الـ PDF تصبح شريحة كصورة. النص داخل الشرائح غير قابل للتعديل.",
+w2:"الملف يُعالَج داخل متصفحك فقط ولا يُرفع إلى أي خادم. (تُحمَّل أدوات التحويل من خدمة CDN عامة، وليس ملفك.)",
+w3:"الحد الأقصى: "+MAXMB+" ميغابايت و"+MAXP+" صفحة. الملفات الكبيرة قد تبطئ الهاتف.",
+pick:"اختر ملف PDF",ack:"فهمت أن الشرائح ستكون صوراً غير قابلة للتعديل",go:"تحويل",dl:"تحميل ملف PowerPoint",
+foot:"أداة مجانية بدون تسجيل. تحقق من النتيجة قبل استعمالها. استعمل فقط ملفات تملك حق تحويلها.",
+nofile:"اختر ملف PDF أولاً.",big:"الملف كبير جداً (الحد "+MAXMB+" ميغابايت).",many:"عدد الصفحات أكبر من "+MAXP+".",
+rd:"قراءة الملف...",pgs:"الصفحة ",done:"تم. عدد الشرائح: ",fail:"فشل التحويل. قد يكون الملف محمياً أو تالفاً."},
+fr:{back:"← Concours Maroc",h1:"Convertir un PDF en PowerPoint",wh:"À lire avant la conversion :",
+w1:"Chaque page du PDF devient une diapositive sous forme d'image. Le texte des diapositives n'est pas modifiable.",
+w2:"Le fichier est traité dans votre navigateur uniquement et n'est envoyé à aucun serveur. (Les outils de conversion sont chargés depuis un CDN public, pas votre fichier.)",
+w3:"Limite : "+MAXMB+" Mo et "+MAXP+" pages. Les gros fichiers peuvent ralentir un téléphone.",
+pick:"Choisissez un fichier PDF",ack:"Je comprends que les diapositives seront des images non modifiables",go:"Convertir",dl:"Télécharger le PowerPoint",
+foot:"Outil gratuit, sans inscription. Vérifiez le résultat avant de l'utiliser. Ne convertissez que des fichiers dont vous avez le droit.",
+nofile:"Choisissez d'abord un PDF.",big:"Fichier trop gros (limite "+MAXMB+" Mo).",many:"Plus de "+MAXP+" pages.",
+rd:"Lecture du fichier...",pgs:"Page ",done:"Terminé. Diapositives : ",fail:"Échec. Le fichier est peut-être protégé ou corrompu."}};
+var L="ar",$=function(s){return document.querySelector(s)};
+function setL(){var t=T[L];document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";$("#lang").textContent=L=="ar"?"FR":"عربية";document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=t[e.dataset.t]})}
+$("#lang").onclick=function(){L=L=="ar"?"fr":"ar";setL()};setL();
+function upd(){$("#go").disabled=!($("#ok").checked&&$("#f").files.length)}
+$("#ok").onchange=upd;$("#f").onchange=upd;
+function say(m,e){var n=$("#msg");n.textContent=m;n.className=e?"err":""}
+var workerReady=null;
+function initWorker(){if(!workerReady)workerReady=fetch("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js").then(function(r){return r.text()}).then(function(s){pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([s],{type:"text/javascript"}))});return workerReady}
+window.convertFile=async function(file,onProg){
+ var t=T[L];
+ if(file.size>MAXMB*1048576)throw new Error(t.big);
+ await initWorker();
+ var pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ if(pdf.numPages>MAXP)throw new Error(t.many);
+ var pptx=new PptxGenJS(),first=true,w=10,h=5.625;
+ for(var i=1;i<=pdf.numPages;i++){
+  var page=await pdf.getPage(i),vp=page.getViewport({scale:SCALE});
+  if(first){h=10*vp.height/vp.width;w=10;pptx.defineLayout({name:"PDFSIZE",width:w,height:h});pptx.layout="PDFSIZE";first=false}
+  var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+  var ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  var s=pptx.addSlide();s.addImage({data:c.toDataURL("image/jpeg",.85),x:0,y:0,w:w,h:w*vp.height/vp.width>h?h:w*vp.height/vp.width});
+  c.width=c.height=0;if(onProg)onProg(i,pdf.numPages)}
+ return {blob:await pptx.write({outputType:"blob"}),pages:pdf.numPages};
+};
+$("#go").onclick=async function(){
+ var f=$("#f").files[0],t=T[L];if(!f){say(t.nofile,1);return}
+ $("#go").disabled=true;$("#dl").hidden=true;var pg=$("#pg");pg.hidden=false;pg.value=0;say(t.rd);
+ try{var r=await convertFile(f,function(i,n){pg.max=n;pg.value=i;say(t.pgs+i+" / "+n)});
+  var u=URL.createObjectURL(r.blob),a=$("#dl");a.href=u;a.download=f.name.replace(/\.pdf$/i,"")+".pptx";a.hidden=false;say(t.done+r.pages)}
+ catch(e){say(e&&e.message&&/MB|Mo|\u0645\u064a\u063a|\u0635\u0641\u062d|pages/.test(e.message)?e.message:t.fail,1)}
+ pg.hidden=true;upd()};
+</script></body></html>
