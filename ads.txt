@@ -1,0 +1,1 @@
+# ads.txt placeholder. Add the line "google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0" only after Zac has an approved AdSense publisher ID.
