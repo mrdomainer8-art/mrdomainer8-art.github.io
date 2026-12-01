@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://asipic.com/sitemap.xml
