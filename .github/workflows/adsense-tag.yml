@@ -8,12 +8,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ensure AdSense script tag, editorial link and no store links
+      - name: Ensure AdSense script tag, editorial links and no store links
         run: |
           python3 - <<'PY'
           import os, re
           TAG = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417" crossorigin="anonymous"></script>'
           ED = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a>'
+          ED2 = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a> · '
           changed = []
           for root, dirs, files in os.walk('.'):
               dirs[:] = [d for d in dirs if d != '.git']
@@ -28,7 +29,12 @@ jobs:
                       if m:
                           s = s[:m.end()] + TAG + s[m.end():]
                   if '/editorial/' not in s:
-                      s = s.replace('<a href="/about/"', ED + '<a href="/about/"')
+                      if '<a href="/about/"' in s:
+                          s = s.replace('<a href="/about/"', ED + '<a href="/about/"')
+                      elif '<b>صفحات ذات صلة:</b>' in s:
+                          s = s.replace('<b>صفحات ذات صلة:</b>', '<b>صفحات ذات صلة:</b> ' + ED2)
+                      elif '<footer>' in s:
+                          s = s.replace('<footer>', '<footer>' + ED, 1)
                   if p != './store/index.html':
                       s = re.sub(r'<a href="/store/"[^>]*>[^<]*</a>', '', s)
                   if s != o:
@@ -43,5 +49,5 @@ jobs:
           git config user.name "adsense-tag-bot"
           git config user.email "adsense-tag-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Ensure AdSense script tag, editorial link, hide store links"
+          git diff --cached --quiet || git commit -m "Ensure AdSense tag and editorial links on every page"
           git push
