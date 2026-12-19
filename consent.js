@@ -27,6 +27,7 @@
   }
   function loadAds() {
     if (window.__adsLoaded) return; window.__adsLoaded = 1;
+    if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
     var s = document.createElement('script'); s.async = true;
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS;
     s.crossOrigin = 'anonymous'; document.head.appendChild(s);
