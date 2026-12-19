@@ -44,6 +44,19 @@ jobs:
           for c in changed[:20]:
               print(c)
           PY
+      - name: Guard consent.js against double AdSense load
+        run: |
+          python3 - <<'PY2'
+          p = 'consent.js'
+          s = open(p, encoding='utf-8').read()
+          guard = ' if (document.querySelector(\'script[src*="adsbygoogle.js"]\')) return;'
+          if 'adsbygoogle.js"]' not in s and 'window.__adsLoaded = 1;' in s:
+              s = s.replace('window.__adsLoaded = 1;', 'window.__adsLoaded = 1;' + guard, 1)
+              open(p, 'w', encoding='utf-8').write(s)
+              print('consent.js patched')
+          else:
+              print('consent.js already guarded')
+          PY2
       - name: Commit
         run: |
           git config user.name "adsense-tag-bot"
