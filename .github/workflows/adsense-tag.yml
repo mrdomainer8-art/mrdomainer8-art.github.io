@@ -1,0 +1,47 @@
+name: adsense-tag
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure AdSense script tag, editorial link and no store links
+        run: |
+          python3 - <<'PY'
+          import os, re
+          TAG = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417" crossorigin="anonymous"></script>'
+          ED = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a>'
+          changed = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d != '.git']
+              for f in files:
+                  if not f.endswith('.html'):
+                      continue
+                  p = os.path.join(root, f)
+                  s = open(p, encoding='utf-8').read()
+                  o = s
+                  if 'adsbygoogle.js' not in s:
+                      m = re.search(r'<head[^>]*>', s)
+                      if m:
+                          s = s[:m.end()] + TAG + s[m.end():]
+                  if '/editorial/' not in s:
+                      s = s.replace('<a href="/about/"', ED + '<a href="/about/"')
+                  if p != './store/index.html':
+                      s = re.sub(r'<a href="/store/"[^>]*>[^<]*</a>', '', s)
+                  if s != o:
+                      open(p, 'w', encoding='utf-8').write(s)
+                      changed.append(p)
+          print(len(changed), 'files changed')
+          for c in changed[:20]:
+              print(c)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "adsense-tag-bot"
+          git config user.email "adsense-tag-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Ensure AdSense script tag, editorial link, hide store links"
+          git push
