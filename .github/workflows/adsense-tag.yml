@@ -8,10 +8,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ensure consent-gated AdSense tag and editorial links
+      - name: Consent Mode defaults plus AdSense tag on every page
         run: |
           python3 - <<'PY'
           import os, re
+          DEFAULT = '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("consent","default",{"ad_storage":"denied","ad_user_data":"denied","ad_personalization":"denied","analytics_storage":"denied"});</script>'
           EAGER = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417" crossorigin="anonymous"></script>'
           DEFER = '<script type="text/plain" data-adsense data-src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417"></script>'
           ED = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a>'
@@ -25,12 +26,17 @@ jobs:
                   p = os.path.join(root, f)
                   s = open(p, encoding='utf-8').read()
                   o = s
-                  if EAGER in s:
-                      s = s.replace(EAGER, DEFER)
+                  has_default = 'gtag("consent","default"' in s
+                  if DEFER in s:
+                      s = s.replace(DEFER, (DEFAULT if not has_default else '') + EAGER)
+                      has_default = True
+                  if EAGER in s and not has_default:
+                      s = s.replace(EAGER, DEFAULT + EAGER, 1)
+                      has_default = True
                   if 'adsbygoogle.js' not in s:
                       m = re.search(r'<head[^>]*>', s)
                       if m:
-                          s = s[:m.end()] + DEFER + s[m.end():]
+                          s = s[:m.end()] + DEFAULT + EAGER + s[m.end():]
                   if '/editorial/' not in s:
                       if '<a href="/about/"' in s:
                           s = s.replace('<a href="/about/"', ED + '<a href="/about/"')
@@ -52,5 +58,5 @@ jobs:
           git config user.name "adsense-tag-bot"
           git config user.email "adsense-tag-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Consent-gated AdSense tag on every page"
+          git diff --cached --quiet || git commit -m "Consent Mode defaults plus AdSense tag"
           git push
