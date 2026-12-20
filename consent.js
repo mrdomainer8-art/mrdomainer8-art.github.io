@@ -25,16 +25,19 @@
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date()); window.gtag('config', GA, { anonymize_ip: true });
   }
+  function gtagc() { window.dataLayer = window.dataLayer || []; window.gtag = window.gtag || function () { window.dataLayer.push(arguments); }; return window.gtag; }
+  function consentUpdate(state) {
+    var g = gtagc();
+    g('consent', 'update', { ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state });
+  }
   function loadAds() {
     if (window.__adsLoaded) return; window.__adsLoaded = 1;
-    var d = document.querySelector('script[data-adsense][data-src]');
-    if (d) { var ds = document.createElement('script'); ds.async = true; ds.src = d.getAttribute('data-src'); ds.crossOrigin = 'anonymous'; document.head.appendChild(ds); return; }
     if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
     var s = document.createElement('script'); s.async = true;
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS;
     s.crossOrigin = 'anonymous'; document.head.appendChild(s);
   }
-  function apply(v) { if (v === 'yes') { loadGA(); loadAds(); } }
+  function apply(v) { if (v === 'yes') { consentUpdate('granted'); loadGA(); loadAds(); } else { consentUpdate('denied'); } }
 
   function css() {
     var st = document.createElement('style');
