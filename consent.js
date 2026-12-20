@@ -27,6 +27,8 @@
   }
   function loadAds() {
     if (window.__adsLoaded) return; window.__adsLoaded = 1;
+    var d = document.querySelector('script[data-adsense][data-src]');
+    if (d) { var ds = document.createElement('script'); ds.async = true; ds.src = d.getAttribute('data-src'); ds.crossOrigin = 'anonymous'; document.head.appendChild(ds); return; }
     if (document.querySelector('script[src*="adsbygoogle.js"]')) return;
     var s = document.createElement('script'); s.async = true;
     s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + ADS;
