@@ -8,11 +8,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Ensure AdSense script tag, editorial links and no store links
+      - name: Ensure consent-gated AdSense tag and editorial links
         run: |
           python3 - <<'PY'
           import os, re
-          TAG = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417" crossorigin="anonymous"></script>'
+          EAGER = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417" crossorigin="anonymous"></script>'
+          DEFER = '<script type="text/plain" data-adsense data-src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1492967377825417"></script>'
           ED = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a>'
           ED2 = '<a href="/editorial/">من يكتب الموقع وكيف نصحح الأخطاء</a> · '
           changed = []
@@ -24,10 +25,12 @@ jobs:
                   p = os.path.join(root, f)
                   s = open(p, encoding='utf-8').read()
                   o = s
+                  if EAGER in s:
+                      s = s.replace(EAGER, DEFER)
                   if 'adsbygoogle.js' not in s:
                       m = re.search(r'<head[^>]*>', s)
                       if m:
-                          s = s[:m.end()] + TAG + s[m.end():]
+                          s = s[:m.end()] + DEFER + s[m.end():]
                   if '/editorial/' not in s:
                       if '<a href="/about/"' in s:
                           s = s.replace('<a href="/about/"', ED + '<a href="/about/"')
@@ -41,26 +44,13 @@ jobs:
                       open(p, 'w', encoding='utf-8').write(s)
                       changed.append(p)
           print(len(changed), 'files changed')
-          for c in changed[:20]:
+          for c in changed[:15]:
               print(c)
           PY
-      - name: Guard consent.js against double AdSense load
-        run: |
-          python3 - <<'PY2'
-          p = 'consent.js'
-          s = open(p, encoding='utf-8').read()
-          guard = ' if (document.querySelector(\'script[src*="adsbygoogle.js"]\')) return;'
-          if 'adsbygoogle.js"]' not in s and 'window.__adsLoaded = 1;' in s:
-              s = s.replace('window.__adsLoaded = 1;', 'window.__adsLoaded = 1;' + guard, 1)
-              open(p, 'w', encoding='utf-8').write(s)
-              print('consent.js patched')
-          else:
-              print('consent.js already guarded')
-          PY2
       - name: Commit
         run: |
           git config user.name "adsense-tag-bot"
           git config user.email "adsense-tag-bot@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet || git commit -m "Ensure AdSense tag and editorial links on every page"
+          git diff --cached --quiet || git commit -m "Consent-gated AdSense tag on every page"
           git push
