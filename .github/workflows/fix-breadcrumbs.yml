@@ -1,0 +1,17 @@
+name: fix-breadcrumbs
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rewrite breadcrumb json-ld
+        run: python3 scripts/fix_breadcrumbs.py
+      - name: commit
+        run: |
+          git config user.name "asipic-bot"
+          git config user.email "mrdomainer8@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "nothing to commit"; else git commit -m "seo: fix breadcrumb JSON-LD on old pages" && git push; fi
